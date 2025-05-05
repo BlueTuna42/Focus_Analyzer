@@ -11,10 +11,9 @@
 #include "scan.h"
 
 #define focusConst 1.2
-#define PATH_MAX 256
 
 int processFFT(const char *inputFilename, const char *fftDisplayFilename, const char *ifftFilename) {
-    BMPImage *image = readBMP(inputFilename);
+    BMPImage *image = readImage(inputFilename);
     if (!image) {
         printf("Failed to read BMP image.\n");
         return 1;
@@ -51,7 +50,7 @@ int processFFT(const char *inputFilename, const char *fftDisplayFilename, const 
 }
 
 int checkFocus (const char *inputFilename) {
-    BMPImage *image = readBMP(inputFilename);
+    BMPImage *image = readImage(inputFilename);
     int width = image->width, height = image->height;
     int total = width * height;
 
@@ -89,17 +88,21 @@ int main() {
     dirpath[strcspn(dirpath, "\n")] = '\0';
     size_t nfiles = 0;
     char **bmp_files = scan_bmp_files(dirpath, &nfiles);
-    printf("Found %zu .bmp file(s):\n", nfiles);
+    printf("Found %zu image file(s):\n", nfiles);
 
+    FILE *outfile;
+    outfile = fopen("BlurryList.txt", "w");
     for (size_t i = 0; i < nfiles; i++) {
-        if (checkFocus(concat(dirpath, bmp_files[i])))
+        if (checkFocus(bmp_files[i])) {
             printf(concat(bmp_files[i], " is sharp\n"));
-        else
+        } else {
             printf(concat(bmp_files[i], " is blurry\n"));
-
-        free(bmp_files[i]);
+            fprintf(outfile, concat(bmp_files[i], "\n"));
         }
-        free(bmp_files);
+        free(bmp_files[i]);
+    }
+    free(bmp_files);
+    fclose(outfile);
 
     return 0;
 }

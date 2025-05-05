@@ -1,4 +1,33 @@
 #include "struct.h"
+#define STB_IMAGE_IMPLEMENTATION
+#include "Lib/stb_image.h"
+
+BMPImage* readImage(const char *filename) {
+        int width, height, channels;
+        unsigned char *data = stbi_load(filename, &width, &height, &channels, 3);
+        if (!data) {
+            fprintf(stderr, "Failed to load image %s: %s\n", filename, stbi_failure_reason());
+            return NULL;
+        }
+        BMPImage *img = malloc(sizeof(BMPImage));
+        img->width = width;
+        img->height = height;
+        //img->fileHeader = ;
+        //img->infoHeader = ;
+        img->pixels = malloc(height * sizeof(Pixel*));
+        for (int i = 0; i < height; i++)
+            img->pixels[i] = malloc(width * sizeof(Pixel));
+        for (int y = 0; y < height; y++) {
+            unsigned char *row = data + y * width * 3;
+            for (int x = 0; x < width; x++) {
+                img->pixels[y][x].red   = row[x*3 + 0];
+                img->pixels[y][x].green = row[x*3 + 1];
+                img->pixels[y][x].blue  = row[x*3 + 2];
+            }
+        }
+        stbi_image_free(data);
+        return img;
+}
 
 BMPImage* readBMP(const char *filename) {
     FILE *fp = fopen(filename, "rb");

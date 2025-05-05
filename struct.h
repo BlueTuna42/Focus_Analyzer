@@ -7,6 +7,7 @@
 #include <math.h>
 #include <fftw3.h>
 
+#define PATH_MAX 256
 
 #pragma pack(push, 1)
 typedef struct {

@@ -7,6 +7,7 @@
 *.ko
 *.obj
 *.elf
+*fft_bmp
 
 # Linker output
 *.ilk
@@ -52,3 +53,12 @@ Module.symvers
 Mkfile.old
 dkms.conf
 
+# Images
+*.jpg
+*.png
+*.bmp
+*.psd
+*.gif
+
+# Output files
+*BlurryList.txt
