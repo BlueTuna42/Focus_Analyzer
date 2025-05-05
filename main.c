@@ -10,7 +10,7 @@
 #include "bmp.h"
 #include "scan.h"
 
-#define focusConst 1.2
+#define focusConst 1.33
 
 int processFFT(const char *inputFilename, const char *fftDisplayFilename, const char *ifftFilename) {
     BMPImage *image = readImage(inputFilename);
@@ -62,7 +62,7 @@ int checkFocus (const char *inputFilename) {
     RGBfree(fft);
     RGBfree(fftShifted);
 
-    if (ER < 1.2)
+    if (ER < focusConst)
         return 0;
     else 
         return 1;

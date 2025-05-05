@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <math.h>
+#include <complex.h>
 #include <fftw3.h>
 
 #define PATH_MAX 256
@@ -34,9 +35,9 @@ typedef struct {
 #pragma pack(pop)
 
 typedef struct {
-    unsigned char blue;
-    unsigned char green;
-    unsigned char red;
+    unsigned int blue;
+    unsigned int green;
+    unsigned int red;
 } Pixel;
 
 typedef struct {

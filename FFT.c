@@ -17,17 +17,15 @@ double energyRatio (fftw_complex *in, int width, int height) {
     			int y = i - height/2;
     			int k = i * width + j;
     			if ((abs(x) < width/(2*SQthreshold) && abs(y) < height/(2*SQthreshold)) || (abs(x) < width/(LNthreshold) || abs(y) < height/(LNthreshold))) {
-    				mag_low += log(1 + sqrt(in[k][0]*in[k][0] + in[k][1]*in[k][1]));
+    				mag_low += log(1 + cabs(in[k]));
     				nLow++;
-                    in[k][0] = 0;
-                    in[k][1] = 0;
+                    in[k] = 0;
     			} else {
-    				mag_high += log(1 + sqrt(in[k][0]*in[k][0] + in[k][1]*in[k][1]));
+    				mag_high += log(1 + cabs(in[k]));
     				nHigh++;
     			}
     		}
     	}
-    	
     	return (mag_high / nHigh) / (mag_low / nLow);
 }
 
@@ -38,8 +36,7 @@ void fftShiftComplex(fftw_complex *in, fftw_complex *out, int width, int height)
             int new_i = (i + height/2) % height;
             int new_j = (j + width/2) % width;
             int dstIdx = new_i * width + new_j;
-            out[dstIdx][0] = in[srcIdx][0];
-            out[dstIdx][1] = in[srcIdx][1];
+            out[dstIdx] = in[srcIdx];
         }
     }
 }
@@ -59,8 +56,7 @@ fftw_complex* computeForwardFFTChannel(BMPImage *img, int channel) {
                 val = (double) img->pixels[i][j].green;
             else
                 val = (double) img->pixels[i][j].blue;
-            in[idx][0] = val;
-            in[idx][1] = 0.0;
+            in[idx] = val + I * 0.0;
         }
     }
     fftw_plan plan = fftw_plan_dft_2d(height, width, in, out, FFTW_FORWARD, FFTW_ESTIMATE);
@@ -75,16 +71,14 @@ fftw_complex* computeInverseFFTChannel(fftw_complex *fftData, int width, int hei
     fftw_complex *in = fftw_malloc(sizeof(fftw_complex) * total);
     fftw_complex *out = fftw_malloc(sizeof(fftw_complex) * total);
     for (int i = 0; i < total; i++) {
-        in[i][0] = fftData[i][0];
-        in[i][1] = fftData[i][1];
+        in[i] = fftData[i];
     }
     fftw_plan plan = fftw_plan_dft_2d(height, width, in, out, FFTW_BACKWARD, FFTW_ESTIMATE);
     fftw_execute(plan);
     fftw_destroy_plan(plan);
     fftw_free(in);
     for (int i = 0; i < total; i++) {
-        out[i][0] /= total;
-        out[i][1] /= total;
+        out[i] /= total;
     }
     return out;
 }
@@ -97,9 +91,9 @@ BMPImage* createFFTDisplayImage(int width, int height, fftw_complex *fft_red, ff
     double max_red = 0, max_green = 0, max_blue = 0;
     
     for (int i = 0; i < total; i++) {
-        double m_r = log(1 + sqrt(fft_red[i][0]*fft_red[i][0] + fft_red[i][1]*fft_red[i][1]));
-        double m_g = log(1 + sqrt(fft_green[i][0]*fft_green[i][0] + fft_green[i][1]*fft_green[i][1]));
-        double m_b = log(1 + sqrt(fft_blue[i][0]*fft_blue[i][0] + fft_blue[i][1]*fft_blue[i][1]));
+        double m_r = log(1 + abs(fft_red[i]));
+        double m_g = log(1 + abs(fft_green[i]));
+        double m_b = log(1 + abs(fft_blue[i]));
         mag_red[i] = m_r;
         mag_green[i] = m_g;
         mag_blue[i] = m_b;
@@ -145,9 +139,9 @@ BMPImage* createImageFromIFFT(int width, int height, fftw_complex *inv_red, fftw
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++) {
             int idx = i * width + j;
-            int r = (int) round(inv_red[idx][0]);
-            int g = (int) round(inv_green[idx][0]);
-            int b = (int) round(inv_blue[idx][0]);
+            int r = (int) round(creal(inv_red[idx]));
+            int g = (int) round(creal(inv_green[idx]));
+            int b = (int) round(creal(inv_blue[idx]));
             if (r < 0) r = 0; if (r > 255) r = 255;
             if (g < 0) g = 0; if (g > 255) g = 255;
             if (b < 0) b = 0; if (b > 255) b = 255;
