@@ -9,6 +9,7 @@
 #include "FFT.h"
 #include "bmp.h"
 #include "scan.h"
+#include "XMP_tools.h"
 
 #define focusConst 1.33
 
@@ -62,10 +63,13 @@ int checkFocus (const char *inputFilename) {
     RGBfree(fft);
     RGBfree(fftShifted);
 
-    if (ER < focusConst)
+    if (ER < focusConst) {
+        writeXmpRating(inputFilename, 1);
         return 0;
-    else 
+    } else {
+        writeXmpRating(inputFilename, 5);
         return 1;
+    }
 }
 
 char* concat(const char *s1, const char *s2) {
@@ -87,21 +91,21 @@ int main() {
 
     dirpath[strcspn(dirpath, "\n")] = '\0';
     size_t nfiles = 0;
-    char **bmp_files = scan_bmp_files(dirpath, &nfiles);
+    char **image_files = scan_bmp_files(dirpath, &nfiles);
     printf("Found %zu image file(s):\n", nfiles);
 
     FILE *outfile;
     outfile = fopen("BlurryList.txt", "w");
     for (size_t i = 0; i < nfiles; i++) {
-        if (checkFocus(bmp_files[i])) {
-            printf(concat(bmp_files[i], " is sharp\n"));
+        if (checkFocus(image_files[i])) {
+            printf(concat(image_files[i], " is sharp\n"));
         } else {
-            printf(concat(bmp_files[i], " is blurry\n"));
-            fprintf(outfile, concat(bmp_files[i], "\n"));
+            printf(concat(image_files[i], " is blurry\n"));
+            fprintf(outfile, concat(image_files[i], "\n"));
         }
-        free(bmp_files[i]);
+        free(image_files[i]);
     }
-    free(bmp_files);
+    free(image_files);
     fclose(outfile);
 
     return 0;
