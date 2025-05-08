@@ -1,8 +1,21 @@
 #include "struct.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "Lib/stb_image.h"
+#include <libraw/libraw.h>
 
-BMPImage* readImage(const char *filename) {
+
+static int isRaw(const char *filename) {
+    const char *ext = strrchr(filename, '.');
+    if (!ext) return 0;
+    return strcasecmp(ext, ".CR2") == 0
+        || strcasecmp(ext, ".NEF") == 0
+        || strcasecmp(ext, ".ARW") == 0
+        || strcasecmp(ext, ".RW2") == 0
+        || strcasecmp(ext, ".RAF") == 0
+        || strcasecmp(ext, ".DNG") == 0;
+}
+
+static BMPImage* readCompresed(const char *filename) {
         int width, height, channels;
         unsigned char *data = stbi_load(filename, &width, &height, &channels, 3);
         if (!data) {
@@ -27,6 +40,69 @@ BMPImage* readImage(const char *filename) {
         }
         stbi_image_free(data);
         return img;
+}
+
+static BMPImage* readRaw(const char *filename) {
+    libraw_data_t *lr = libraw_init(0);
+    if (!lr) {
+        fprintf(stderr, "libraw_init() failed\n");
+        return NULL;
+    }
+
+    if (libraw_open_file(lr, filename) != LIBRAW_SUCCESS) {
+        fprintf(stderr, "libraw_open_file(%s) failed\n", filename);
+        libraw_close(lr);
+        return NULL;
+    }
+    if (libraw_unpack(lr) != LIBRAW_SUCCESS) {
+        fprintf(stderr, "libraw_unpack() failed\n");
+        libraw_close(lr);
+        return NULL;
+    }
+    if (libraw_dcraw_process(lr) != LIBRAW_SUCCESS) {
+        fprintf(stderr, "libraw_dcraw_process() failed\n");
+        libraw_close(lr);
+        return NULL;
+    }
+
+    int errc = 0;
+    libraw_processed_image_t *img = libraw_dcraw_make_mem_image(lr, &errc); 
+    if (!img || errc != LIBRAW_SUCCESS) {
+        fprintf(stderr, "libraw_dcraw_make_mem_image() error %d\n", errc);
+        libraw_close(lr);
+        return NULL;
+    }
+
+    BMPImage *bmp = malloc(sizeof(BMPImage));
+    bmp->width  = img->width;
+    bmp->height = img->height;
+    bmp->pixels = malloc(bmp->height * sizeof(Pixel*));
+    for (int y = 0; y < bmp->height; y++) {
+        bmp->pixels[y] = malloc(bmp->width * sizeof(Pixel));
+    }
+
+    int colors = img->colors;
+    unsigned char *data = img->data;
+    for (int y = 0; y < bmp->height; y++) {
+        for (int x = 0; x < bmp->width; x++) {
+            int idx = (y * bmp->width + x) * colors;
+            bmp->pixels[y][x].red   = data[idx + 0];
+            bmp->pixels[y][x].green = data[idx + 1];
+            bmp->pixels[y][x].blue  = data[idx + 2];
+        }
+    }
+
+    libraw_dcraw_clear_mem(img);
+    libraw_close(lr);
+    return bmp;
+}
+
+BMPImage* readImage(const char *filename) {
+    if (isRaw(filename)) {
+        return readRaw(filename);
+    } else {
+        return readCompresed(filename);
+    }
 }
 
 int saveBMP(const char *filename, BMPImage *img) {

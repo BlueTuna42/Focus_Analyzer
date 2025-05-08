@@ -5,7 +5,7 @@
 #define LNthreshold 100
 
 
-double energyRatio (fftw_complex *in, int width, int height) {
+static double energyRatio (fftw_complex *in, int width, int height) {
 	int total = width * height;
 	double mag_low = 0;
 	double mag_high = 0;
@@ -29,7 +29,7 @@ double energyRatio (fftw_complex *in, int width, int height) {
     	return (mag_high / nHigh) / (mag_low / nLow);
 }
 
-void fftShiftComplex(fftw_complex *in, fftw_complex *out, int width, int height) {
+static void fftShiftComplex(fftw_complex *in, fftw_complex *out, int width, int height) {
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++) {
             int srcIdx = i * width + j;
@@ -41,7 +41,7 @@ void fftShiftComplex(fftw_complex *in, fftw_complex *out, int width, int height)
     }
 }
 
-fftw_complex* computeForwardFFTChannel(BMPImage *img, int channel) {
+static fftw_complex* computeForwardFFTChannel(BMPImage *img, int channel) {
     int width = img->width, height = img->height;
     int total = width * height;
     fftw_complex *in = fftw_malloc(sizeof(fftw_complex) * total);
@@ -66,7 +66,7 @@ fftw_complex* computeForwardFFTChannel(BMPImage *img, int channel) {
     return out;
 }
 
-fftw_complex* computeInverseFFTChannel(fftw_complex *fftData, int width, int height) {
+static fftw_complex* computeInverseFFTChannel(fftw_complex *fftData, int width, int height) {
     int total = width * height;
     fftw_complex *in = fftw_malloc(sizeof(fftw_complex) * total);
     fftw_complex *out = fftw_malloc(sizeof(fftw_complex) * total);
@@ -83,7 +83,7 @@ fftw_complex* computeInverseFFTChannel(fftw_complex *fftData, int width, int hei
     return out;
 }
 
-BMPImage* createFFTDisplayImage(int width, int height, fftw_complex *fft_red, fftw_complex *fft_green, fftw_complex *fft_blue) {
+static BMPImage* createFFTDisplayImage(int width, int height, fftw_complex *fft_red, fftw_complex *fft_green, fftw_complex *fft_blue) {
     int total = width * height;
     double *mag_red   = malloc(sizeof(double) * total);
     double *mag_green = malloc(sizeof(double) * total);
@@ -126,7 +126,7 @@ BMPImage* createFFTDisplayImage(int width, int height, fftw_complex *fft_red, ff
     return dispImg;
 }
 
-BMPImage* createImageFromIFFT(int width, int height, fftw_complex *inv_red, fftw_complex *inv_green, fftw_complex *inv_blue) {
+static BMPImage* createImageFromIFFT(int width, int height, fftw_complex *inv_red, fftw_complex *inv_green, fftw_complex *inv_blue) {
     BMPImage *img = malloc(sizeof(BMPImage));
     img->width = width;
     img->height = height;
@@ -153,7 +153,7 @@ BMPImage* createImageFromIFFT(int width, int height, fftw_complex *inv_red, fftw
     return img;
 }
 
-int saveFFTbmp( int width, int height, fftw_complex *fft_red, fftw_complex *fft_green, fftw_complex *fft_blue, const char *fftDisplayFilename) {
+static int saveFFTbmp( int width, int height, fftw_complex *fft_red, fftw_complex *fft_green, fftw_complex *fft_blue, const char *fftDisplayFilename) {
 	BMPImage *fftDisplay = createFFTDisplayImage(width, height, fft_red, fft_green, fft_blue);
     if (saveBMP(fftDisplayFilename, fftDisplay) != 0) {
     	freeBMPImage(fftDisplay);

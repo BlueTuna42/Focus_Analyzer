@@ -59,6 +59,8 @@ int checkFocus (const char *inputFilename) {
     complexRGB *fftShifted = RGBFFTshift(fft, width, height);
     double ER = RGBenergyRatio(fftShifted, width, height);
 
+ //   printf("ER: %f\n", ER);
+
     freeBMPImage(image);
     RGBfree(fft);
     RGBfree(fftShifted);

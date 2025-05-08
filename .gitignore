@@ -59,6 +59,11 @@ dkms.conf
 *.bmp
 *.psd
 *.gif
+*.ARW
+*.RW2
+*.CR2
+*.xmp
+ImageLib
 
 # Output files
 *BlurryList.txt

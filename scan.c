@@ -16,6 +16,12 @@ char** scan_bmp_files(const char* path, size_t* count) {
     glob(pattern, GLOB_APPEND, NULL, &g);
     snprintf(pattern, sizeof(pattern), "%s/*.jpeg", path);
     glob(pattern, GLOB_APPEND, NULL, &g);
+    snprintf(pattern, sizeof(pattern), "%s/*.ARW", path);
+    glob(pattern, GLOB_APPEND, NULL, &g);
+    snprintf(pattern, sizeof(pattern), "%s/*.RW2", path);
+    glob(pattern, GLOB_APPEND, NULL, &g);
+    snprintf(pattern, sizeof(pattern), "%s/*.CR2", path);
+    glob(pattern, GLOB_APPEND, NULL, &g);
     
     *count = g.gl_pathc;
     char** names = calloc(g.gl_pathc, sizeof(char*));

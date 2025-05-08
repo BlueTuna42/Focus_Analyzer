@@ -4,19 +4,6 @@
 #include "struct.h"
 #include "bmp.h"
 
-double energyRatio (fftw_complex *in, int width, int height);
-
-void fftShiftComplex(fftw_complex *in, fftw_complex *out, int width, int height);
-
-fftw_complex* computeForwardFFTChannel(BMPImage *img, int channel);
-
-fftw_complex* computeInverseFFTChannel(fftw_complex *fftData, int width, int height);
-
-BMPImage* createFFTDisplayImage(int width, int height, fftw_complex *fft_red, fftw_complex *fft_green, fftw_complex *fft_blue);
-
-BMPImage* createImageFromIFFT(int width, int height, fftw_complex *inv_red, fftw_complex *inv_green, fftw_complex *inv_blue);
-
-int saveFFTbmp( int width, int height, fftw_complex *fft_red, fftw_complex *fft_green, fftw_complex *fft_blue, const char *fftDisplayFilename);
 
 complexRGB* RGBforwardFFT(BMPImage *img);
 
