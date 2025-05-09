@@ -4,6 +4,45 @@
 #define SQthreshold 6
 #define LNthreshold 100
 
+typedef struct PlanNode{
+    int width;
+    int height;
+    fftw_plan plan;
+    struct PlanNode *next;
+} PlanNode;
+
+static PlanNode *plan_cache = NULL;
+
+static fftw_plan get_plan(int width, int height, fftw_complex *in, fftw_complex *out) {
+    for (PlanNode *node = plan_cache; node; node = node->next) {
+        if (node->width == width && node->height == height) {
+            printf("Found paln\n");
+            return node->plan;                              
+        }
+    }
+
+    fftw_plan plan = fftw_plan_dft_2d(height, width, in, out, FFTW_FORWARD, FFTW_MEASURE);
+    printf("Created new paln\n");
+
+    PlanNode *new_node = malloc(sizeof(*new_node));
+    new_node->width  = width;
+    new_node->height = height;
+    new_node->plan   = plan;
+    new_node->next   = plan_cache;
+    plan_cache       = new_node;
+    return plan;
+}
+
+void cleanup_plans() {
+    PlanNode *node = plan_cache;
+    while (node) {
+        fftw_destroy_plan(node->plan);                    
+        PlanNode *next = node->next;
+        free(node);
+        node = next;
+    }
+}
+
 
 static double energyRatio (fftw_complex *in, int width, int height) {
 	int total = width * height;
@@ -42,10 +81,12 @@ static void fftShiftComplex(fftw_complex *in, fftw_complex *out, int width, int 
 }
 
 static fftw_complex* computeForwardFFTChannel(BMPImage *img, int channel) {
-    int width = img->width, height = img->height;
+    int width = img->width;
+    int height = img->height;
     int total = width * height;
     fftw_complex *in = fftw_malloc(sizeof(fftw_complex) * total);
     fftw_complex *out = fftw_malloc(sizeof(fftw_complex) * total);
+
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++) {
             int idx = i * width + j;
@@ -59,9 +100,7 @@ static fftw_complex* computeForwardFFTChannel(BMPImage *img, int channel) {
             in[idx] = val + I * 0.0;
         }
     }
-    fftw_plan plan = fftw_plan_dft_2d(height, width, in, out, FFTW_FORWARD, FFTW_ESTIMATE);
-    fftw_execute(plan);
-    fftw_destroy_plan(plan);
+    fftw_execute_dft(get_plan(width, height, in, out), in, out);
     fftw_free(in);
     return out;
 }

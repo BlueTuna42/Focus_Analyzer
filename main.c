@@ -138,6 +138,8 @@ int main() {
         }
         free(image_files[i]);
     }
+    
+    cleanup_plans();
     free(image_files);
     fclose(outfile);
 

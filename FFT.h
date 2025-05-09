@@ -4,6 +4,7 @@
 #include "struct.h"
 #include "bmp.h"
 
+void cleanup_plans();
 
 complexRGB* RGBforwardFFT(BMPImage *img);
 
