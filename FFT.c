@@ -169,7 +169,7 @@ static int saveFFTbmp( int width, int height, fftw_complex *fft_red, fftw_comple
 complexRGB* RGBforwardFFT(BMPImage *img) {
     const int total = img->height * img->width;
 
-    complexRGB *fft = malloc(sizeof(complexRGB));
+    complexRGB *fft = fftw_malloc(sizeof(complexRGB));
 
     fft->red = fftw_malloc(sizeof(fftw_complex) * total);
     fft->green = fftw_malloc(sizeof(fftw_complex) * total);
@@ -186,7 +186,7 @@ complexRGB* RGBforwardFFT(BMPImage *img) {
 complexRGB* RGBFFTshift(complexRGB *data, int width, int height) {
     const int total = width * height;
 
-    complexRGB *shiftedData = malloc(sizeof(complexRGB));;
+    complexRGB *shiftedData = fftw_malloc(sizeof(complexRGB));
     shiftedData->red = fftw_malloc(sizeof(fftw_complex) * total);
     shiftedData->green = fftw_malloc(sizeof(fftw_complex) * total);
     shiftedData->blue = fftw_malloc(sizeof(fftw_complex) * total);

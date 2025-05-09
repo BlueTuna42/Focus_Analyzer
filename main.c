@@ -10,6 +10,7 @@
 #include "bmp.h"
 #include "scan.h"
 #include "XMP_tools.h"
+#include <time.h>
 
 #define focusConst 1.33
 
@@ -51,13 +52,30 @@ int processFFT(const char *inputFilename, const char *fftDisplayFilename, const 
 }
 
 int checkFocus (const char *inputFilename) {
+    clock_t start, end;
+
+    start = clock();
     BMPImage *image = readImage(inputFilename);
+    end = clock();
+    printf("Image reading elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
+
     int width = image->width, height = image->height;
     int total = width * height;
 
+    start = clock();
     complexRGB *fft = RGBforwardFFT(image);
+    end = clock();
+    printf("FFT elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
+
+    start = clock();
     complexRGB *fftShifted = RGBFFTshift(fft, width, height);
+    end = clock();
+    printf("FFT shift elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
+
+    start = clock();
     double ER = RGBenergyRatio(fftShifted, width, height);
+    end = clock();
+    printf("ER calculation elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
 
  //   printf("ER: %f\n", ER);
 
@@ -66,10 +84,16 @@ int checkFocus (const char *inputFilename) {
     RGBfree(fftShifted);
 
     if (ER < focusConst) {
+        start = clock();
         writeXmpRating(inputFilename, 1);
+        end = clock();
+        printf("XMP writing elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
         return 0;
     } else {
+        start = clock();
         writeXmpRating(inputFilename, 5);
+        end = clock();
+        printf("XMP writing elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
         return 1;
     }
 }
@@ -84,6 +108,8 @@ char* concat(const char *s1, const char *s2) {
 
 
 int main() {
+    clock_t start, end;
+
     char dirpath[PATH_MAX];
     printf("Enter directory path: ");
     if (!fgets(dirpath, sizeof(dirpath), stdin)) {
@@ -93,7 +119,12 @@ int main() {
 
     dirpath[strcspn(dirpath, "\n")] = '\0';
     size_t nfiles = 0;
+
+    start = clock();
     char **image_files = scan_bmp_files(dirpath, &nfiles);
+    end = clock();
+    printf("Directory scan elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
+
     printf("Found %zu image file(s):\n", nfiles);
 
     FILE *outfile;
