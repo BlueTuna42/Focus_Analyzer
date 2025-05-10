@@ -3,10 +3,12 @@
 
 #include "struct.h"
 
-BMPImage* readImage(const char *filename);
+RGBImage* readImage(const char *filename);
 
 int saveBMP(const char *filename, BMPImage *img);
 
 void freeBMPImage(BMPImage *img);
+
+void freeRGBImage(RGBImage *img);
 
 #endif

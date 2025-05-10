@@ -14,7 +14,7 @@
 
 #define focusConst 1.33
 
-int processFFT(const char *inputFilename, const char *fftDisplayFilename, const char *ifftFilename) {
+/*int processFFT(const char *inputFilename, const char *fftDisplayFilename, const char *ifftFilename) {
     BMPImage *image = readImage(inputFilename);
     if (!image) {
         printf("Failed to read BMP image.\n");
@@ -49,13 +49,13 @@ int processFFT(const char *inputFilename, const char *fftDisplayFilename, const 
     RGBfree(ifft);
 
     return 0;
-}
+} */
 
 int checkFocus (const char *inputFilename) {
     clock_t start, end;
 
     start = clock();
-    BMPImage *image = readImage(inputFilename);
+    RGBImage *image = readImage(inputFilename);
     end = clock();
     printf("Image reading elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
 
@@ -79,7 +79,7 @@ int checkFocus (const char *inputFilename) {
 
  //   printf("ER: %f\n", ER);
 
-    freeBMPImage(image);
+    freeRGBImage(image);
     RGBfree(fft);
     RGBfree(fftShifted);
 
@@ -124,7 +124,6 @@ int main() {
     char **image_files = scan_bmp_files(dirpath, &nfiles);
     end = clock();
     printf("Directory scan elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
-
     printf("Found %zu image file(s):\n", nfiles);
 
     FILE *outfile;
@@ -138,10 +137,10 @@ int main() {
         }
         free(image_files[i]);
     }
-    
-    cleanup_plans();
     free(image_files);
     fclose(outfile);
+
+    cleanup_plans();
 
     return 0;
 }

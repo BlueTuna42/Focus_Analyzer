@@ -33,8 +33,17 @@ static fftw_plan get_plan(int width, int height, fftw_complex *in, fftw_complex 
     return plan;
 }
 
+/*void fftw_init(int nthreads) {
+    fftw_import_wisdom_from_filename("wisdom.fftw");
+    if (!fftw_init_threads()) {
+        fprintf(stderr, "Error: fftw_init_threads failed\n");
+    }
+    fftw_plan_with_nthreads(nthreads);
+}*/
+
 void cleanup_plans() {
     PlanNode *node = plan_cache;
+//    fftw_export_wisdom_to_filename("wisdom.fftw");
     while (node) {
         fftw_destroy_plan(node->plan);                    
         PlanNode *next = node->next;
@@ -42,7 +51,6 @@ void cleanup_plans() {
         node = next;
     }
 }
-
 
 static double energyRatio (fftw_complex *in, int width, int height) {
 	int total = width * height;
@@ -80,30 +88,17 @@ static void fftShiftComplex(fftw_complex *in, fftw_complex *out, int width, int 
     }
 }
 
-static fftw_complex* computeForwardFFTChannel(BMPImage *img, int channel) {
+/* static fftw_complex* computeForwardFFTChannel(RGBImage *img, int channel) {
     int width = img->width;
     int height = img->height;
     int total = width * height;
     fftw_complex *in = fftw_malloc(sizeof(fftw_complex) * total);
     fftw_complex *out = fftw_malloc(sizeof(fftw_complex) * total);
 
-    for (int i = 0; i < height; i++) {
-        for (int j = 0; j < width; j++) {
-            int idx = i * width + j;
-            double val = 0.0;
-            if (channel == 0)
-                val = (double) img->pixels[i][j].red;
-            else if (channel == 1)
-                val = (double) img->pixels[i][j].green;
-            else
-                val = (double) img->pixels[i][j].blue;
-            in[idx] = val + I * 0.0;
-        }
-    }
     fftw_execute_dft(get_plan(width, height, in, out), in, out);
     fftw_free(in);
     return out;
-}
+} */
 
 static fftw_complex* computeInverseFFTChannel(fftw_complex *fftData, int width, int height) {
     int total = width * height;
@@ -205,7 +200,7 @@ static int saveFFTbmp( int width, int height, fftw_complex *fft_red, fftw_comple
     return 0;
 }
 
-complexRGB* RGBforwardFFT(BMPImage *img) {
+complexRGB* RGBforwardFFT(RGBImage *img) {
     const int total = img->height * img->width;
 
     complexRGB *fft = fftw_malloc(sizeof(complexRGB));
@@ -214,10 +209,9 @@ complexRGB* RGBforwardFFT(BMPImage *img) {
     fft->green = fftw_malloc(sizeof(fftw_complex) * total);
     fft->blue = fftw_malloc(sizeof(fftw_complex) * total);
 
-
-    fft->red = computeForwardFFTChannel(img, 0);
-    fft->green = computeForwardFFTChannel(img, 1);
-    fft->blue = computeForwardFFTChannel(img, 2);
+    fftw_execute_dft(get_plan(img->width, img->height, img->red, fft->red), img->red, fft->red);
+    fftw_execute_dft(get_plan(img->width, img->height, img->green, fft->green), img->green, fft->green);
+    fftw_execute_dft(get_plan(img->width, img->height, img->blue, fft->blue), img->blue, fft->blue);
 
     return fft;
 }

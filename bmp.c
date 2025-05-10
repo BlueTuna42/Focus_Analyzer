@@ -15,34 +15,34 @@ static int isRaw(const char *filename) {
         || strcasecmp(ext, ".DNG") == 0;
 }
 
-static BMPImage* readCompresed(const char *filename) {
+static RGBImage* readCompresed(const char *filename) {
         int width, height, channels;
         unsigned char *data = stbi_load(filename, &width, &height, &channels, 3);
         if (!data) {
             fprintf(stderr, "Failed to load image %s: %s\n", filename, stbi_failure_reason());
             return NULL;
         }
-        BMPImage *img = malloc(sizeof(BMPImage));
-        img->width = width;
-        img->height = height;
-        img->fileHeader = (BITMAPFILEHEADER){0x4D42, 0, 0, 0, 54};;
-        img->infoHeader = (BITMAPINFOHEADER){40, width, height, 1, 24, 0, 0, 0, 0, 0, 0};;
-        img->pixels = malloc(height * sizeof(Pixel*));
-        for (int i = 0; i < height; i++)
-            img->pixels[i] = malloc(width * sizeof(Pixel));
-        for (int y = 0; y < height; y++) {
-            unsigned char *row = data + y * width * 3;
-            for (int x = 0; x < width; x++) {
-                img->pixels[y][x].red   = row[x*3 + 0];
-                img->pixels[y][x].green = row[x*3 + 1];
-                img->pixels[y][x].blue  = row[x*3 + 2];
+        RGBImage *bmp = malloc(sizeof(RGBImage));
+        bmp->width  = width;
+        bmp->height = height;
+        int total = width * height;
+        bmp->red = fftw_malloc(total * sizeof(*bmp->red));
+        bmp->green = fftw_malloc(total * sizeof*(bmp->green));
+        bmp->blue = fftw_malloc(total * sizeof(*bmp->blue));
+        for (int y = 0; y < bmp->height; y++) {
+            for (int x = 0; x < bmp->width; x++) {
+                int rgbIdx = y * bmp->width + x;
+                int idx = rgbIdx * 3;
+                bmp->red[idx]   = data[idx + 0] + 0*I;
+                bmp->green[idx]   = data[idx + 1] + 0*I;
+                bmp->blue[idx]   = data[idx + 2] + 0*I;
             }
         }
         stbi_image_free(data);
-        return img;
+        return bmp;
 }
 
-static BMPImage* readRaw(const char *filename) {
+static RGBImage* readRaw(const char *filename) {
     libraw_data_t *lr = libraw_init(0);
     if (!lr) {
         fprintf(stderr, "libraw_init() failed\n");
@@ -73,22 +73,23 @@ static BMPImage* readRaw(const char *filename) {
         return NULL;
     }
 
-    BMPImage *bmp = malloc(sizeof(BMPImage));
+    RGBImage *bmp = malloc(sizeof(RGBImage));
     bmp->width  = img->width;
     bmp->height = img->height;
-    bmp->pixels = malloc(bmp->height * sizeof(Pixel*));
-    for (int y = 0; y < bmp->height; y++) {
-        bmp->pixels[y] = malloc(bmp->width * sizeof(Pixel));
-    }
+    int total = img->width * img->height;
+    bmp->red = fftw_malloc(total * sizeof(*bmp->red));
+    bmp->green = fftw_malloc(total * sizeof(*bmp->green));
+    bmp->blue = fftw_malloc(total * sizeof(*bmp->blue));
 
     int colors = img->colors;
     unsigned char *data = img->data;
     for (int y = 0; y < bmp->height; y++) {
         for (int x = 0; x < bmp->width; x++) {
-            int idx = (y * bmp->width + x) * colors;
-            bmp->pixels[y][x].red   = data[idx + 0];
-            bmp->pixels[y][x].green = data[idx + 1];
-            bmp->pixels[y][x].blue  = data[idx + 2];
+            int rgbIdx = y * bmp->width + x;
+            int idx = rgbIdx * colors;
+            bmp->red[rgbIdx]     = data[idx + 0] + 0*I;
+            bmp->green[rgbIdx]   = data[idx + 1] + 0*I;
+            bmp->blue[rgbIdx]    = data[idx + 2] + 0*I;
         }
     }
 
@@ -97,7 +98,7 @@ static BMPImage* readRaw(const char *filename) {
     return bmp;
 }
 
-BMPImage* readImage(const char *filename) {
+RGBImage* readImage(const char *filename) {
     if (isRaw(filename)) {
         return readRaw(filename);
     } else {
@@ -147,5 +148,12 @@ void freeBMPImage(BMPImage *img) {
         free(img->pixels[i]);
     }
     free(img->pixels);
+    free(img);
+}
+
+void freeRGBImage(RGBImage *img) {
+    fftw_free(img->red);
+    fftw_free(img->green);
+    fftw_free(img->blue);
     free(img);
 }
