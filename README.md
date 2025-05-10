@@ -27,7 +27,7 @@ sudo apt-get install libraw-dev
 ```
 Далее компилируем программу:
 ```bash
-gcc -o fft_bmp main.c FFT.c bmp.c scan.c XMP_tools.c -lfftw3 -lm -lraw
+gcc -O3 -o fft_bmp main.c FFT.c bmp.c scan.c XMP_tools.c -lfftw3f -lm -lraw
 ```
 #### Авторы
 Даниил Галустов

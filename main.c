@@ -59,7 +59,8 @@ int checkFocus (const char *inputFilename) {
     end = clock();
     printf("Image reading elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
 
-    int width = image->width, height = image->height;
+    int width = image->width;
+    int height = image->height;
     int total = width * height;
 
     start = clock();

@@ -6,8 +6,6 @@
 
 void cleanup_plans();
 
-void fftw_init(int nthreads);
-
 complexRGB* RGBforwardFFT(RGBImage *img);
 
 complexRGB* RGBFFTshift(complexRGB *data, int width, int height);

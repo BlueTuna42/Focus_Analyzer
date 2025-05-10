@@ -22,20 +22,20 @@ static RGBImage* readCompresed(const char *filename) {
             fprintf(stderr, "Failed to load image %s: %s\n", filename, stbi_failure_reason());
             return NULL;
         }
-        RGBImage *bmp = malloc(sizeof(RGBImage));
+        RGBImage *bmp = fftwf_malloc(sizeof(RGBImage));
         bmp->width  = width;
         bmp->height = height;
         int total = width * height;
-        bmp->red = fftw_malloc(total * sizeof(*bmp->red));
-        bmp->green = fftw_malloc(total * sizeof*(bmp->green));
-        bmp->blue = fftw_malloc(total * sizeof(*bmp->blue));
-        for (int y = 0; y < bmp->height; y++) {
-            for (int x = 0; x < bmp->width; x++) {
-                int rgbIdx = y * bmp->width + x;
-                int idx = rgbIdx * 3;
-                bmp->red[idx]   = data[idx + 0] + 0*I;
-                bmp->green[idx]   = data[idx + 1] + 0*I;
-                bmp->blue[idx]   = data[idx + 2] + 0*I;
+        bmp->red = fftwf_malloc(total * sizeof(*bmp->red));
+        bmp->green = fftwf_malloc(total * sizeof(*bmp->green));
+        bmp->blue = fftwf_malloc(total * sizeof(*bmp->blue));
+        for (int y = 0; y < height; y++) {
+            unsigned char *row = data + y * width * 3;
+            for (int x = 0; x < width; x++) {
+                int rgbIdx = y * width + x;
+                bmp->red[rgbIdx]    = (float)row[x + 0] + 0*I;
+                bmp->green[rgbIdx]  = (float)row[x + 1] + 0*I;
+                bmp->blue[rgbIdx]   = (float)row[x + 2] + 0*I;
             }
         }
         stbi_image_free(data);
@@ -77,9 +77,9 @@ static RGBImage* readRaw(const char *filename) {
     bmp->width  = img->width;
     bmp->height = img->height;
     int total = img->width * img->height;
-    bmp->red = fftw_malloc(total * sizeof(*bmp->red));
-    bmp->green = fftw_malloc(total * sizeof(*bmp->green));
-    bmp->blue = fftw_malloc(total * sizeof(*bmp->blue));
+    bmp->red = fftwf_malloc(total * sizeof(*bmp->red));
+    bmp->green = fftwf_malloc(total * sizeof(*bmp->green));
+    bmp->blue = fftwf_malloc(total * sizeof(*bmp->blue));
 
     int colors = img->colors;
     unsigned char *data = img->data;
@@ -87,9 +87,9 @@ static RGBImage* readRaw(const char *filename) {
         for (int x = 0; x < bmp->width; x++) {
             int rgbIdx = y * bmp->width + x;
             int idx = rgbIdx * colors;
-            bmp->red[rgbIdx]     = data[idx + 0] + 0*I;
-            bmp->green[rgbIdx]   = data[idx + 1] + 0*I;
-            bmp->blue[rgbIdx]    = data[idx + 2] + 0*I;
+            bmp->red[rgbIdx]     = (float)data[idx + 0] + 0*I;
+            bmp->green[rgbIdx]   = (float)data[idx + 1] + 0*I;
+            bmp->blue[rgbIdx]    = (float)data[idx + 2] + 0*I;
         }
     }
 
@@ -152,8 +152,8 @@ void freeBMPImage(BMPImage *img) {
 }
 
 void freeRGBImage(RGBImage *img) {
-    fftw_free(img->red);
-    fftw_free(img->green);
-    fftw_free(img->blue);
+    fftwf_free(img->red);
+    fftwf_free(img->green);
+    fftwf_free(img->blue);
     free(img);
 }
