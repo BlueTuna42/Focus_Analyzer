@@ -1,7 +1,7 @@
 #include "struct.h"
 #include "bmp.h"
 
-#define SQthreshold 6
+#define SQthreshold 10
 #define LNthreshold 100
 
 typedef struct PlanNode{
@@ -16,13 +16,13 @@ static PlanNode *plan_cache = NULL;
 static fftwf_plan get_plan(int width, int height, fftwf_complex *in, fftwf_complex *out) {
     for (PlanNode *node = plan_cache; node; node = node->next) {;
         if (node->width == width && node->height == height) {
-            printf("Found paln\n");
+//            printf("Found paln\n");
             return node->plan;                              
         }
     }
 
     fftwf_plan plan = fftwf_plan_dft_2d(height, width, in, out, FFTW_FORWARD, FFTW_MEASURE);
-    printf("Created new paln\n");
+//    printf("Created new paln\n");
 
     PlanNode *new_node = malloc(sizeof(*new_node));
     new_node->width  = width;
@@ -76,14 +76,23 @@ static double energyRatio (fftwf_complex *in, int width, int height) {
     	return (mag_high / nHigh) / (mag_low / nLow);
 }
 
-static void fftShiftComplex(fftwf_complex *in, fftwf_complex *out, int width, int height) {
+static void swap_complex(fftwf_complex *a, fftwf_complex *b) {
+    fftwf_complex tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+static void fftShift(fftwf_complex *data, int width, int height) {
+    int half_rows = height / 2;
+    int half_cols = width / 2;
+
     for (int i = 0; i < height; i++) {
+        int ii = (i + half_rows) % height;
         for (int j = 0; j < width; j++) {
-            int srcIdx = i * width + j;
-            int new_i = (i + height/2) % height;
-            int new_j = (j + width/2) % width;
-            int dstIdx = new_i * width + new_j;
-            out[dstIdx] = in[srcIdx];
+            int jj = (j + half_cols) % width;
+            if (i < ii || (i == ii && j < jj)) {
+                swap_complex(&data[i * width + j], &data[ii * width + jj]);
+            }
         }
     }
 }
@@ -216,19 +225,10 @@ complexRGB* RGBforwardFFT(RGBImage *img) {
     return fft;
 }
 
-complexRGB* RGBFFTshift(complexRGB *data, int width, int height) {
-    const int total = width * height;
-
-    complexRGB *shiftedData = fftwf_malloc(sizeof(complexRGB));
-    shiftedData->red = fftwf_malloc(sizeof(fftwf_complex) * total);
-    shiftedData->green = fftwf_malloc(sizeof(fftwf_complex) * total);
-    shiftedData->blue = fftwf_malloc(sizeof(fftwf_complex) * total);
-
-    fftShiftComplex(data->red, shiftedData->red, width, height);
-    fftShiftComplex(data->green, shiftedData->green, width, height);
-    fftShiftComplex(data->blue, shiftedData->blue, width, height);
-
-    return shiftedData;
+void RGBFFTshift(complexRGB *data, int width, int height) {
+    fftShift(data->red, width, height);
+    fftShift(data->green, width, height);
+    fftShift(data->blue, width, height); 
 }
 
 complexRGB* RGBinverseFFT (complexRGB *fft, int width, int height) {

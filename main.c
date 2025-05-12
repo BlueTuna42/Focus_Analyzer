@@ -69,32 +69,25 @@ int checkFocus (const char *inputFilename) {
     printf("FFT elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
 
     start = clock();
-    complexRGB *fftShifted = RGBFFTshift(fft, width, height);
+    RGBFFTshift(fft, width, height);
     end = clock();
     printf("FFT shift elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
 
     start = clock();
-    double ER = RGBenergyRatio(fftShifted, width, height);
+    double ER = RGBenergyRatio(fft, width, height);
     end = clock();
     printf("ER calculation elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
 
- //   printf("ER: %f\n", ER);
+    printf("ER: %f\n", ER);
 
     freeRGBImage(image);
     RGBfree(fft);
-    RGBfree(fftShifted);
 
     if (ER < focusConst) {
-        start = clock();
         writeXmpRating(inputFilename, 1);
-        end = clock();
-        printf("XMP writing elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
         return 0;
     } else {
-        start = clock();
         writeXmpRating(inputFilename, 5);
-        end = clock();
-        printf("XMP writing elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
         return 1;
     }
 }
