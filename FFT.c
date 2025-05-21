@@ -2,7 +2,7 @@
 #include "bmp.h"
 
 #define SQthreshold 10
-#define LNthreshold 100
+#define LNthreshold 500
 
 typedef struct PlanNode{
     int width;
@@ -55,12 +55,12 @@ static double energyRatio (fftwf_complex *in, int width, int height) {
     			int x = j - width/2;  
     			int y = i - height/2;
     			int k = i * width + j;
-    			if ((abs(x) < width/(2*SQthreshold) && abs(y) < height/(2*SQthreshold)) || (abs(x) < width/(LNthreshold) || abs(y) < height/(LNthreshold))) {
-    				mag_low += log(1 + cabsf(in[k]));
+    			if (abs(x) < width/(LNthreshold) || abs(y) < height/(LNthreshold)) {
+    				mag_low += cabsf(in[k]);
     				nLow++;
                     in[k] = 0;
     			} else {
-    				mag_high += log(1 + cabsf(in[k]));
+    				mag_high += cabsf(in[k]);
     				nHigh++;
     			}
     		}

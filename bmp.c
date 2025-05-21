@@ -31,14 +31,10 @@ static RGBImage* readCompresed(const char *filename) {
         bmp->red = fftwf_malloc(total * sizeof(*bmp->red));
         bmp->green = fftwf_malloc(total * sizeof(*bmp->green));
         bmp->blue = fftwf_malloc(total * sizeof(*bmp->blue));
-        for (int y = 0; y < height; y++) {
-            unsigned char *row = data + y * width * 3;
-            for (int x = 0; x < width; x++) {
-                int rgbIdx = y * width + x;
-                bmp->red[rgbIdx]    = (float)row[x + 0] + 0*I;
-                bmp->green[rgbIdx]  = (float)row[x + 1] + 0*I;
-                bmp->blue[rgbIdx]   = (float)row[x + 2] + 0*I;
-            }
+        for (int i = 0; i < total; ++i) {
+            bmp->red[i] = (float)data[3 * i] + 0*I;
+            bmp->green[i] = (float)data[3 * i + 1] + 0*I;
+            bmp->blue[i] = (float)data[3 * i + 2] + 0*I;
         }
         stbi_image_free(data);
         return bmp;
