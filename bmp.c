@@ -1,6 +1,8 @@
 #include "struct.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "Lib/stb_image.h"
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "Lib/stb_image_write.h"
 #include <libraw/libraw.h>
 
 
@@ -106,40 +108,38 @@ RGBImage* readImage(const char *filename) {
     }
 }
 
-int saveBMP(const char *filename, BMPImage *img) {
-    FILE *fp = fopen(filename, "wb");
-    if (!fp) {
-        printf("Error opening output file %s\n", filename);
-        return 1;
+int writeJpg(const complexRGB *img, int width, int height, const char *filename, int quality) {
+    int N = width * height;
+    unsigned char *buffer = malloc(3 * N);
+    if (!buffer) return -1;
+
+    // Find global max for normalization
+    float max_val = 0.0f;
+    for (int i = 0; i < N; i++) {
+        float mr = logf(1 + cabsf(img->red[i]));
+        float mg = logf(1 + cabsf(img->green[i]));
+        float mb = logf(1 + cabsf(img->blue[i]));
+        if (mr > max_val) max_val = mr;
+        if (mg > max_val) max_val = mg;
+        if (mb > max_val) max_val = mb;
     }
-    int rowSize = (img->width * 3 + 3) & ~3;
-    int padding = rowSize - (img->width * 3);
-    img->infoHeader.biSizeImage = rowSize * img->height;
-    img->fileHeader.bfSize = img->fileHeader.bfOffBits + img->infoHeader.biSizeImage;
-    if (fwrite(&img->fileHeader, sizeof(BITMAPFILEHEADER), 1, fp) != 1 ||
-        fwrite(&img->infoHeader, sizeof(BITMAPINFOHEADER), 1, fp) != 1) {
-        printf("Error writing headers.\n");
-        fclose(fp);
-        return 1;
-    }
-    unsigned char pad[3] = {0, 0, 0};
-    for (int i = 0; i < img->height; i++) {
-        int row = (img->infoHeader.biHeight > 0) ? (img->height - 1 - i) : i;
-        for (int j = 0; j < img->width; j++) {
-            if (fwrite(&img->pixels[row][j], sizeof(Pixel), 1, fp) != 1) {
-                printf("Error writing pixel data.\n");
-                fclose(fp);
-                return 1;
-            }
-        }
-        if (fwrite(pad, 1, padding, fp) != (size_t)padding) {
-            printf("Error writing padding.\n");
-            fclose(fp);
-            return 1;
-        }
-    }
-    fclose(fp);
-    return 0;
+
+    float scale = (max_val > 0 ? 255.0f / max_val : 0.0f);
+
+    // Populate RGB buffer
+    for (int i = 0; i < N; i++) {
+        buffer[3*i + 0] = (unsigned char)(logf(1 + cabsf(img->red[i]))   * scale);
+        buffer[3*i + 1] = (unsigned char)(logf(1 + cabsf(img->green[i])) * scale);
+        buffer[3*i + 2] = (unsigned char)(logf(1 + cabsf(img->blue[i]))  * scale);
+    }  
+
+    // Flip vertically so origin is bottom-left
+    stbi_flip_vertically_on_write(1);
+
+    int ret = stbi_write_jpg(filename, width, height,3, buffer, quality);
+
+    free(buffer);
+    return ret ? 0 : -1;
 }
 
 void freeBMPImage(BMPImage *img) {

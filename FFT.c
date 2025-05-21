@@ -33,14 +33,6 @@ static fftwf_plan get_plan(int width, int height, fftwf_complex *in, fftwf_compl
     return plan;
 }
 
-/*void fftwf_init(int nthreads) {
-    fftwf_import_wisdom_from_filename("wisdom.fftwf");
-    if (!fftwf_init_threads()) {
-        fprintf(stderr, "Error: fftwf_init_threads failed\n");
-    }
-    fftwf_plan_with_nthreads(nthreads);
-}*/
-
 void cleanup_plans() {
     PlanNode *node = plan_cache;
 //    fftwf_export_wisdom_to_filename("wisdom.fftwf");
@@ -64,11 +56,11 @@ static double energyRatio (fftwf_complex *in, int width, int height) {
     			int y = i - height/2;
     			int k = i * width + j;
     			if ((abs(x) < width/(2*SQthreshold) && abs(y) < height/(2*SQthreshold)) || (abs(x) < width/(LNthreshold) || abs(y) < height/(LNthreshold))) {
-    				mag_low += log(1 + cabs(in[k]));
+    				mag_low += log(1 + cabsf(in[k]));
     				nLow++;
                     in[k] = 0;
     			} else {
-    				mag_high += log(1 + cabs(in[k]));
+    				mag_high += log(1 + cabsf(in[k]));
     				nHigh++;
     			}
     		}
@@ -97,18 +89,6 @@ static void fftShift(fftwf_complex *data, int width, int height) {
     }
 }
 
-/* static fftwff_complex* computeForwardFFTChannel(RGBImage *img, int channel) {
-    int width = img->width;
-    int height = img->height;
-    int total = width * height;
-    fftwf_complex *in = fftwf_malloc(sizeof(fftwf_complex) * total);
-    fftwf_complex *out = fftwf_malloc(sizeof(fftwf_complex) * total);
-
-    fftwf_execute_dft(get_plan(width, height, in, out), in, out);
-    fftwf_free(in);
-    return out;
-} */
-
 static fftwf_complex* computeInverseFFTChannel(fftwf_complex *fftData, int width, int height) {
     int total = width * height;
     fftwf_complex *in = fftwf_malloc(sizeof(fftwf_complex) * total);
@@ -124,89 +104,6 @@ static fftwf_complex* computeInverseFFTChannel(fftwf_complex *fftData, int width
         out[i] /= total;
     }
     return out;
-}
-
-static BMPImage* createFFTDisplayImage(int width, int height, fftwf_complex *fft_red, fftwf_complex *fft_green, fftwf_complex *fft_blue) {
-    int total = width * height;
-    double *mag_red   = malloc(sizeof(double) * total);
-    double *mag_green = malloc(sizeof(double) * total);
-    double *mag_blue  = malloc(sizeof(double) * total);
-    double max_red = 0, max_green = 0, max_blue = 0;
-    
-    for (int i = 0; i < total; i++) {
-        double m_r = log(1 + abs(fft_red[i]));
-        double m_g = log(1 + abs(fft_green[i]));
-        double m_b = log(1 + abs(fft_blue[i]));
-        mag_red[i] = m_r;
-        mag_green[i] = m_g;
-        mag_blue[i] = m_b;
-        if (m_r > max_red) max_red = m_r;
-        if (m_g > max_green) max_green = m_g;
-        if (m_b > max_blue) max_blue = m_b;
-    }
-    
-    BMPImage *dispImg = malloc(sizeof(BMPImage));
-    dispImg->width = width;
-    dispImg->height = height;
-    dispImg->fileHeader = (BITMAPFILEHEADER){0x4D42, 0, 0, 0, 54};
-    dispImg->infoHeader = (BITMAPINFOHEADER){40, width, height, 1, 24, 0, 0, 0, 0, 0, 0};
-    dispImg->pixels = malloc(height * sizeof(Pixel *));
-    for (int i = 0; i < height; i++) {
-        dispImg->pixels[i] = malloc(width * sizeof(Pixel));
-    }
-    for (int i = 0; i < height; i++) {
-        for (int j = 0; j < width; j++) {
-            int idx = i * width + j;
-            unsigned char r = (unsigned char)((mag_red[idx] / max_red) * 255.0);
-            unsigned char g = (unsigned char)((mag_green[idx] / max_green) * 255.0);
-            unsigned char b = (unsigned char)((mag_blue[idx] / max_blue) * 255.0);
-            dispImg->pixels[i][j].red = r;
-            dispImg->pixels[i][j].green = g;
-            dispImg->pixels[i][j].blue = b;
-        }
-    }
-    free(mag_red); free(mag_green); free(mag_blue);
-    return dispImg;
-}
-
-static BMPImage* createImageFromIFFT(int width, int height, fftwf_complex *inv_red, fftwf_complex *inv_green, fftwf_complex *inv_blue) {
-    BMPImage *img = malloc(sizeof(BMPImage));
-    img->width = width;
-    img->height = height;
-    img->fileHeader = (BITMAPFILEHEADER){0x4D42, 0, 0, 0, 54};
-    img->infoHeader = (BITMAPINFOHEADER){40, width, height, 1, 24, 0, 0, 0, 0, 0, 0};
-    img->pixels = malloc(height * sizeof(Pixel *));
-    for (int i = 0; i < height; i++) {
-        img->pixels[i] = malloc(width * sizeof(Pixel));
-    }
-    for (int i = 0; i < height; i++) {
-        for (int j = 0; j < width; j++) {
-            int idx = i * width + j;
-            int r = (int) round(creal(inv_red[idx]));
-            int g = (int) round(creal(inv_green[idx]));
-            int b = (int) round(creal(inv_blue[idx]));
-            if (r < 0) r = 0; if (r > 255) r = 255;
-            if (g < 0) g = 0; if (g > 255) g = 255;
-            if (b < 0) b = 0; if (b > 255) b = 255;
-            img->pixels[i][j].red = (unsigned char) r;
-            img->pixels[i][j].green = (unsigned char) g;
-            img->pixels[i][j].blue = (unsigned char) b;
-        }
-    }
-    return img;
-}
-
-static int saveFFTbmp( int width, int height, fftwf_complex *fft_red, fftwf_complex *fft_green, fftwf_complex *fft_blue, const char *fftDisplayFilename) {
-	BMPImage *fftDisplay = createFFTDisplayImage(width, height, fft_red, fft_green, fft_blue);
-    if (saveBMP(fftDisplayFilename, fftDisplay) != 0) {
-    	freeBMPImage(fftDisplay);
-        printf("Error saving FFT display image.\n");
-        return -1;
-    } else {
-        printf("FFT display image saved to %s\n", fftDisplayFilename);
-    }
-    freeBMPImage(fftDisplay);
-    return 0;
 }
 
 complexRGB* RGBforwardFFT(RGBImage *img) {
@@ -244,14 +141,6 @@ complexRGB* RGBinverseFFT (complexRGB *fft, int width, int height) {
     out->blue = computeInverseFFTChannel(fft->blue, width, height);
 
     return out;
-}
-
-int RGBsaveFFTbmp(complexRGB *fft, int width, int height, const char* fftDisplayName) {
-    return saveFFTbmp(width, height, fft->red, fft->green, fft->blue, fftDisplayName);
-}
-
-BMPImage* RGBiFFTimage (complexRGB *ifft, int width, int height) {
-    return createImageFromIFFT(width, height, ifft->red, ifft->green, ifft->blue);
 }
 
 double RGBenergyRatio (complexRGB *fftShifted, int width, int height) {
