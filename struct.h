@@ -49,9 +49,17 @@ typedef struct {
 } BMPImage;
 
 typedef struct {
-    fftw_complex *red;;
-    fftw_complex *green;
-    fftw_complex *blue;
+    fftwf_complex *red;
+    fftwf_complex *green;
+    fftwf_complex *blue;
 } complexRGB;
+
+typedef struct {
+    int width;
+    int height;
+    fftwf_complex *red;
+    fftwf_complex *green;
+    fftwf_complex *blue;
+} RGBImage;
 
 #endif

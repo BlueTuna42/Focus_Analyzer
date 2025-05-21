@@ -1,6 +1,8 @@
 #include "struct.h"
 #define STB_IMAGE_IMPLEMENTATION
 #include "Lib/stb_image.h"
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "Lib/stb_image_write.h"
 #include <libraw/libraw.h>
 
 
@@ -15,34 +17,34 @@ static int isRaw(const char *filename) {
         || strcasecmp(ext, ".DNG") == 0;
 }
 
-static BMPImage* readCompresed(const char *filename) {
+static RGBImage* readCompresed(const char *filename) {
         int width, height, channels;
         unsigned char *data = stbi_load(filename, &width, &height, &channels, 3);
         if (!data) {
             fprintf(stderr, "Failed to load image %s: %s\n", filename, stbi_failure_reason());
             return NULL;
         }
-        BMPImage *img = malloc(sizeof(BMPImage));
-        img->width = width;
-        img->height = height;
-        img->fileHeader = (BITMAPFILEHEADER){0x4D42, 0, 0, 0, 54};;
-        img->infoHeader = (BITMAPINFOHEADER){40, width, height, 1, 24, 0, 0, 0, 0, 0, 0};;
-        img->pixels = malloc(height * sizeof(Pixel*));
-        for (int i = 0; i < height; i++)
-            img->pixels[i] = malloc(width * sizeof(Pixel));
+        RGBImage *bmp = fftwf_malloc(sizeof(RGBImage));
+        bmp->width  = width;
+        bmp->height = height;
+        int total = width * height;
+        bmp->red = fftwf_malloc(total * sizeof(*bmp->red));
+        bmp->green = fftwf_malloc(total * sizeof(*bmp->green));
+        bmp->blue = fftwf_malloc(total * sizeof(*bmp->blue));
         for (int y = 0; y < height; y++) {
             unsigned char *row = data + y * width * 3;
             for (int x = 0; x < width; x++) {
-                img->pixels[y][x].red   = row[x*3 + 0];
-                img->pixels[y][x].green = row[x*3 + 1];
-                img->pixels[y][x].blue  = row[x*3 + 2];
+                int rgbIdx = y * width + x;
+                bmp->red[rgbIdx]    = (float)row[x + 0] + 0*I;
+                bmp->green[rgbIdx]  = (float)row[x + 1] + 0*I;
+                bmp->blue[rgbIdx]   = (float)row[x + 2] + 0*I;
             }
         }
         stbi_image_free(data);
-        return img;
+        return bmp;
 }
 
-static BMPImage* readRaw(const char *filename) {
+static RGBImage* readRaw(const char *filename) {
     libraw_data_t *lr = libraw_init(0);
     if (!lr) {
         fprintf(stderr, "libraw_init() failed\n");
@@ -73,22 +75,23 @@ static BMPImage* readRaw(const char *filename) {
         return NULL;
     }
 
-    BMPImage *bmp = malloc(sizeof(BMPImage));
+    RGBImage *bmp = malloc(sizeof(RGBImage));
     bmp->width  = img->width;
     bmp->height = img->height;
-    bmp->pixels = malloc(bmp->height * sizeof(Pixel*));
-    for (int y = 0; y < bmp->height; y++) {
-        bmp->pixels[y] = malloc(bmp->width * sizeof(Pixel));
-    }
+    int total = img->width * img->height;
+    bmp->red = fftwf_malloc(total * sizeof(*bmp->red));
+    bmp->green = fftwf_malloc(total * sizeof(*bmp->green));
+    bmp->blue = fftwf_malloc(total * sizeof(*bmp->blue));
 
     int colors = img->colors;
     unsigned char *data = img->data;
     for (int y = 0; y < bmp->height; y++) {
         for (int x = 0; x < bmp->width; x++) {
-            int idx = (y * bmp->width + x) * colors;
-            bmp->pixels[y][x].red   = data[idx + 0];
-            bmp->pixels[y][x].green = data[idx + 1];
-            bmp->pixels[y][x].blue  = data[idx + 2];
+            int rgbIdx = y * bmp->width + x;
+            int idx = rgbIdx * colors;
+            bmp->red[rgbIdx]     = (float)data[idx + 0] + 0*I;
+            bmp->green[rgbIdx]   = (float)data[idx + 1] + 0*I;
+            bmp->blue[rgbIdx]    = (float)data[idx + 2] + 0*I;
         }
     }
 
@@ -97,7 +100,7 @@ static BMPImage* readRaw(const char *filename) {
     return bmp;
 }
 
-BMPImage* readImage(const char *filename) {
+RGBImage* readImage(const char *filename) {
     if (isRaw(filename)) {
         return readRaw(filename);
     } else {
@@ -105,40 +108,38 @@ BMPImage* readImage(const char *filename) {
     }
 }
 
-int saveBMP(const char *filename, BMPImage *img) {
-    FILE *fp = fopen(filename, "wb");
-    if (!fp) {
-        printf("Error opening output file %s\n", filename);
-        return 1;
+int writeJpg(const complexRGB *img, int width, int height, const char *filename, int quality) {
+    int N = width * height;
+    unsigned char *buffer = malloc(3 * N);
+    if (!buffer) return -1;
+
+    // Find global max for normalization
+    float max_val = 0.0f;
+    for (int i = 0; i < N; i++) {
+        float mr = logf(1 + cabsf(img->red[i]));
+        float mg = logf(1 + cabsf(img->green[i]));
+        float mb = logf(1 + cabsf(img->blue[i]));
+        if (mr > max_val) max_val = mr;
+        if (mg > max_val) max_val = mg;
+        if (mb > max_val) max_val = mb;
     }
-    int rowSize = (img->width * 3 + 3) & ~3;
-    int padding = rowSize - (img->width * 3);
-    img->infoHeader.biSizeImage = rowSize * img->height;
-    img->fileHeader.bfSize = img->fileHeader.bfOffBits + img->infoHeader.biSizeImage;
-    if (fwrite(&img->fileHeader, sizeof(BITMAPFILEHEADER), 1, fp) != 1 ||
-        fwrite(&img->infoHeader, sizeof(BITMAPINFOHEADER), 1, fp) != 1) {
-        printf("Error writing headers.\n");
-        fclose(fp);
-        return 1;
-    }
-    unsigned char pad[3] = {0, 0, 0};
-    for (int i = 0; i < img->height; i++) {
-        int row = (img->infoHeader.biHeight > 0) ? (img->height - 1 - i) : i;
-        for (int j = 0; j < img->width; j++) {
-            if (fwrite(&img->pixels[row][j], sizeof(Pixel), 1, fp) != 1) {
-                printf("Error writing pixel data.\n");
-                fclose(fp);
-                return 1;
-            }
-        }
-        if (fwrite(pad, 1, padding, fp) != (size_t)padding) {
-            printf("Error writing padding.\n");
-            fclose(fp);
-            return 1;
-        }
-    }
-    fclose(fp);
-    return 0;
+
+    float scale = (max_val > 0 ? 255.0f / max_val : 0.0f);
+
+    // Populate RGB buffer
+    for (int i = 0; i < N; i++) {
+        buffer[3*i + 0] = (unsigned char)(logf(1 + cabsf(img->red[i]))   * scale);
+        buffer[3*i + 1] = (unsigned char)(logf(1 + cabsf(img->green[i])) * scale);
+        buffer[3*i + 2] = (unsigned char)(logf(1 + cabsf(img->blue[i]))  * scale);
+    }  
+
+    // Flip vertically so origin is bottom-left
+    stbi_flip_vertically_on_write(1);
+
+    int ret = stbi_write_jpg(filename, width, height,3, buffer, quality);
+
+    free(buffer);
+    return ret ? 0 : -1;
 }
 
 void freeBMPImage(BMPImage *img) {
@@ -147,5 +148,12 @@ void freeBMPImage(BMPImage *img) {
         free(img->pixels[i]);
     }
     free(img->pixels);
+    free(img);
+}
+
+void freeRGBImage(RGBImage *img) {
+    fftwf_free(img->red);
+    fftwf_free(img->green);
+    fftwf_free(img->blue);
     free(img);
 }

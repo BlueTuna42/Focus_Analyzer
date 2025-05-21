@@ -68,3 +68,4 @@ ImageLib
 # Output files
 *BlurryList.txt
 *.json
+*.fftw
