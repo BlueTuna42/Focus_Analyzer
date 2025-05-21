@@ -27,7 +27,7 @@ int checkFocus (const char *inputFilename) {
 
     double ER = RGBenergyRatio(fft, width, height);
 //    writeJpg(fft, width, height, "fft.jpg", 50);
-    printf("ER: %f\n", ER);
+//    printf("ER: %f\n", ER);
 
     freeRGBImage(image);
     RGBfree(fft);
@@ -49,13 +49,20 @@ char* concat(const char *s1, const char *s2) {
 }
 
 
-int main() {
+int main(int argc, char* argv[]) {
     char dirpath[PATH_MAX];
-    printf("Enter directory path: ");
-    if (!fgets(dirpath, sizeof(dirpath), stdin)) {
-        fprintf(stderr, "Error reading input.\n");
-        return 1;
-    }
+    if ( argc > 1) {
+		strcpy(dirpath, argv[1]);
+	} else {
+		printf("Enter directory path: ");
+		if (!fgets(dirpath, sizeof(dirpath), stdin)) {
+			fprintf(stderr, "Error reading input.\n");
+			return 1;
+		}
+
+    	dirpath[strcspn(dirpath, "\n")] = '\0';
+	}
+
 
     dirpath[strcspn(dirpath, "\n")] = '\0';
     size_t nfiles = 0;
