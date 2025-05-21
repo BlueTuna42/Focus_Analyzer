@@ -67,10 +67,10 @@ int checkFocus (const char *inputFilename) {
     complexRGB *fft = RGBforwardFFT(image);
     end = clock();
     printf("FFT elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
+
     start = clock();
     RGBFFTshift(fft, width, height);
     end = clock();
-    writeJpg(fft, width, height, "fft.jpg", 50);
     printf("FFT shift elapsed %f s\n", (double)(end - start) / CLOCKS_PER_SEC);
 
     start = clock();
